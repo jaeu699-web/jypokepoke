@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>포켓몬 스플렌더 온라인 — PokéSplendor</title>
+  <meta name="description" content="친구, 연인, AI 봇과 실시간으로 즐기는 정식 규칙 포켓몬 스플렌더 온라인 멀티플레이어 보드게임. 1세대 포켓몬 90장, 진화 시스템, 희귀·전설 포켓몬, 18점 승부!" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='45' fill='%23ffffff' stroke='%231e242b' stroke-width='6'/%3E%3Cpath d='M5 50 A45 45 0 0 1 95 50 Z' fill='%23e3350d' stroke='%231e242b' stroke-width='6'/%3E%3Crect x='5' y='45' width='90' height='10' fill='%231e242b'/%3E%3Ccircle cx='50' cy='50' r='14' fill='%23ffffff' stroke='%231e242b' stroke-width='6'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <!-- TOP NAVIGATION BAR (Spendee-inspired crisp slate-blue chrome) -->
+  <header class="topbar" id="topbar">
+    <div class="topbar-inner">
+      <button type="button" class="brand-btn" id="btn-brand-home" title="로비로 이동">
+        <span class="brand-icon" id="brand-icon"></span>
+        <span class="brand-text">
+          <span class="brand-title">PokéSplendor</span>
+          <span class="brand-sub">포켓몬 스플렌더 온라인</span>
+        </span>
+      </button>
+
+      <div class="topbar-actions">
+        <span class="conn-badge" id="conn-badge" title="서버 연결 상태">연결 중...</span>
+        <button type="button" class="icon-btn" id="btn-open-rules" title="게임 규칙 보기">
+          <span class="btn-glyph">?</span>
+          <span class="hide-sm">규칙</span>
+        </button>
+        <button type="button" class="icon-btn" id="btn-toggle-sound" title="효과음 켜기/끄기">
+          <span id="sound-icon">🔊</span>
+        </button>
+        <button type="button" class="profile-chip" id="btn-open-profile" title="트레이너 프로필 변경">
+          <img id="nav-trainer-img" class="profile-chip-img" alt="트레이너" />
+          <span id="nav-trainer-name">트레이너</span>
+          <span class="profile-chip-rating" id="nav-trainer-rating">1500</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- VIEW 1: SPENDEE-STYLE MULTIPLAYER LOBBY -->
+  <main class="view view-lobby" id="view-lobby">
+    <div class="lobby-shell">
+      <section class="lobby-main">
+        <div class="folder-tabs" role="tablist">
+          <button type="button" class="folder-tab active" data-tab="rooms" id="tab-btn-rooms">
+            방 목록 <span class="tab-count" id="rooms-count-badge">0</span>
+          </button>
+          <button type="button" class="folder-tab" data-tab="pokedex" id="tab-btn-pokedex">
+            포켓몬 도감
+          </button>
+          <button type="button" class="folder-tab" data-tab="rules" id="tab-btn-rules">
+            규칙 안내
+          </button>
+          <button type="button" class="folder-tab" data-tab="ranking" id="tab-btn-ranking">
+            트레이너 랭킹
+          </button>
+        </div>
+
+        <div class="lobby-panel">
+          <!-- TAB: ROOMS -->
+          <div class="tab-pane active" id="pane-rooms">
+            <div class="lobby-toolbar">
+              <div class="toolbar-left">
+                <button type="button" class="btn btn-primary" id="btn-create-room">+ 방 만들기</button>
+                <button type="button" class="btn btn-accent" id="btn-quick-couple-ai" title="나 + 초대할 친구 1명 + AI 봇 2명으로 4인 방 바로 생성">
+                  ⚡ 2인 + AI 2명 (4인방 바로 만들기)
+                </button>
+              </div>
+              <form class="join-code-form" id="form-join-code">
+                <input type="text" id="input-room-code" class="input-compact" placeholder="방 번호 (예: 101)" maxlength="10" />
+                <button type="submit" class="btn btn-outline">입장</button>
+              </form>
+            </div>
+
+            <div class="rooms-grid" id="rooms-grid">
+              <!-- Populated dynamically -->
+            </div>
+          </div>
+
+          <!-- TAB: POKEDEX -->
+          <div class="tab-pane" id="pane-pokedex">
+            <div class="pane-header">
+              <div>
+                <h2>1세대 포켓몬 도감 (총 55종 · 90장)</h2>
+                <p class="muted">게임을 플레이하며 포획·진화한 포켓몬이 자동으로 기록됩니다.</p>
+              </div>
+              <div class="pokedex-progress-box">
+                <span id="pokedex-count-label">0 / 55</span>
+                <div class="progress-bar"><div class="progress-fill" id="pokedex-progress-fill" style="width:0%"></div></div>
+              </div>
+            </div>
+            <div class="pokedex-grid" id="pokedex-grid"></div>
+          </div>
+
+          <!-- TAB: RULES -->
+          <div class="tab-pane" id="pane-rules">
+            <div class="rules-content" id="inline-rules-content"></div>
+          </div>
+
+          <!-- TAB: RANKING -->
+          <div class="tab-pane" id="pane-ranking">
+            <div class="pane-header">
+              <div>
+                <h2>트레이너 랭킹</h2>
+                <p class="muted">승률, 누적 진화 수, 최고 점수 및 레이팅 기록</p>
+              </div>
+              <div class="tier-legend">
+                <span class="tier-pill tier-gm">마스터 1700+</span>
+                <span class="tier-pill tier-ex">베테랑 1580+</span>
+                <span class="tier-pill tier-tr">트레이너</span>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table class="ranking-table">
+                <thead>
+                  <tr>
+                    <th>순위</th>
+                    <th>트레이너</th>
+                    <th>레이팅</th>
+                    <th>승률 (전적)</th>
+                    <th>최고점</th>
+                    <th>누적 진화</th>
+                    <th>도감</th>
+                  </tr>
+                </thead>
+                <tbody id="ranking-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- RIGHT SIDEBAR: ONLINE PLAYERS & LOBBY CHAT (Spendee-style) -->
+      <aside class="lobby-sidebar">
+        <div class="sidebar-card online-card">
+          <div class="sidebar-header">
+            <span>접속 중 트레이너</span>
+            <span class="online-count" id="online-count">0</span>
+          </div>
+          <ul class="online-list" id="online-list"></ul>
+        </div>
+
+        <div class="sidebar-card chat-card">
+          <div class="sidebar-header">
+            <span>로비 채팅</span>
+          </div>
+          <div class="chat-messages" id="lobby-chat-messages"></div>
+          <form class="chat-form" id="form-lobby-chat">
+            <input type="text" id="input-lobby-chat" placeholder="메시지 입력..." maxlength="180" autocomplete="off" />
+            <button type="submit" class="btn btn-primary btn-sm">전송</button>
+          </form>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <!-- VIEW 2: WAITING ROOM (Invite girlfriend + configure AI bots) -->
+  <section class="view view-waiting hidden" id="view-waiting">
+    <div class="waiting-shell">
+      <div class="waiting-header-bar">
+        <div class="waiting-title-group">
+          <span class="room-number-pill" id="wait-room-number">Room #101</span>
+          <h1 id="wait-room-name">포켓몬 방</h1>
+          <span class="badge-pill badge-target" id="wait-target-badge">목표 18점</span>
+          <span class="badge-pill badge-timer" id="wait-timer-badge">시간 무제한</span>
+        </div>
+        <button type="button" class="btn btn-danger-outline" id="btn-leave-waiting">방 나가기</button>
+      </div>
+
+      <div class="waiting-grid">
+        <div class="waiting-left">
+          <!-- Invite Link Box -->
+          <div class="invite-banner">
+            <div class="invite-info">
+              <strong>초대 링크 공유</strong>
+              <span>링크를 복사해 보내면 별도 가입 없이 바로 이 방으로 입장할 수 있습니다.</span>
+            </div>
+            <div class="invite-controls">
+              <input type="text" id="wait-invite-url" class="invite-url-input" readonly />
+              <button type="button" class="btn btn-primary" id="btn-copy-invite">링크 복사</button>
+            </div>
+          </div>
+
+          <!-- Seats Grid -->
+          <div class="seats-section">
+            <div class="section-row">
+              <h2>참가 트레이너 (<span id="wait-seat-count">1 / 4</span>)</h2>
+              <div class="host-ai-actions" id="host-ai-actions">
+                <select id="select-add-ai-diff" class="select-compact" title="추가할 AI 난이도">
+                  <option value="easy">AI 쉬움</option>
+                  <option value="normal" selected>AI 보통</option>
+                  <option value="hard">AI 어려움</option>
+                </select>
+                <button type="button" class="btn btn-secondary" id="btn-add-ai">+ AI 봇 추가</button>
+              </div>
+            </div>
+            <div class="seats-grid" id="wait-seats-grid"></div>
+          </div>
+
+          <!-- Trainer Picker -->
+          <div class="trainer-picker-box">
+            <h3>내 트레이너 타일 선택</h3>
+            <div class="trainer-picker-row" id="wait-trainer-picker"></div>
+          </div>
+
+          <!-- Host Settings & Start -->
+          <div class="waiting-footer">
+            <div class="host-settings" id="wait-host-settings">
+              <label>
+                최대 인원
+                <select id="wait-opt-maxplayers" class="select-compact">
+                  <option value="2">2인</option>
+                  <option value="3">3인</option>
+                  <option value="4">4인</option>
+                </select>
+              </label>
+              <label>
+                목표 점수
+                <select id="wait-opt-target" class="select-compact">
+                  <option value="15">15점 (빠른 게임)</option>
+                  <option value="18">18점 (정식 규칙)</option>
+                  <option value="21">21점 (장기전)</option>
+                </select>
+              </label>
+              <label>
+                턴 제한시간
+                <select id="wait-opt-timer" class="select-compact">
+                  <option value="0">무제한</option>
+                  <option value="60">60초</option>
+                  <option value="120">2분</option>
+                  <option value="300">5분</option>
+                </select>
+              </label>
+            </div>
+            <button type="button" class="btn btn-start" id="btn-start-game">게임 시작하기</button>
+            <span class="muted hidden" id="wait-guest-hint">방장이 게임을 시작할 때까지 기다려 주세요...</span>
+          </div>
+        </div>
+
+        <aside class="waiting-chat-col">
+          <div class="sidebar-card chat-card full-height">
+            <div class="sidebar-header"><span>대기실 채팅</span></div>
+            <div class="chat-messages" id="wait-chat-messages"></div>
+            <form class="chat-form" id="form-wait-chat">
+              <input type="text" id="input-wait-chat" placeholder="대화 나누기..." maxlength="180" autocomplete="off" />
+              <button type="submit" class="btn btn-primary btn-sm">전송</button>
+            </form>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </section>
+
+  <!-- VIEW 3: GAME TABLE (Warm tabletop inspired by Spendee + Pokemon Splendor) -->
+  <section class="view view-game hidden" id="view-game">
+    <!-- Top Game Status Strip -->
+    <div class="game-status-bar">
+      <div class="gsb-left">
+        <span class="room-number-pill dark" id="game-room-pill">Room #101</span>
+        <span class="gsb-meta">라운드 <strong id="game-round">1</strong></span>
+        <span class="gsb-meta">턴 <strong id="game-turn">1</strong></span>
+        <span class="gsb-meta target">목표 <strong id="game-target">18</strong>점</span>
+        <span class="final-round-pill hidden" id="final-round-pill">⚡ 마지막 라운드!</span>
+      </div>
+
+      <div class="gsb-center" id="game-turn-banner">
+        차례 확인 중...
+      </div>
+
+      <div class="gsb-right">
+        <span class="turn-clock hidden" id="game-turn-clock">01:00</span>
+        <button type="button" class="btn btn-sm btn-ghost-light" id="btn-toggle-drawer">로그/채팅</button>
+        <button type="button" class="btn btn-sm btn-ghost-light" id="btn-leave-game">나가기</button>
+      </div>
+    </div>
+
+    <!-- Main 3-column Tabletop Workspace + Optional Log/Chat Drawer -->
+    <div class="tabletop-layout">
+      <!-- LEFT: Players Column -->
+      <aside class="players-column" id="players-column"></aside>
+
+      <!-- CENTER: Pokéball Token Supply -->
+      <section class="bank-column" aria-label="볼 토큰 공급처">
+        <div class="bank-title">볼 공급처</div>
+        <div class="bank-list" id="bank-list"></div>
+        <div class="token-selection-tray hidden" id="token-selection-tray">
+          <div class="selected-balls-preview" id="selected-balls-preview"></div>
+          <div class="tray-hint" id="tray-hint"></div>
+          <div class="tray-buttons">
+            <button type="button" class="btn btn-confirm btn-sm" id="btn-confirm-tokens">가져오기</button>
+            <button type="button" class="btn btn-ghost-dark btn-sm" id="btn-cancel-tokens">취소</button>
+          </div>
+        </div>
+        <button type="button" class="btn btn-pass hidden" id="btn-pass-turn">턴 넘기기</button>
+      </section>
+
+      <!-- MAIN: Pokémon Market (Special Rare/Legendary + 3 Tiers) -->
+      <section class="market-column" aria-label="포켓몬 카드 마켓">
+        <!-- Special Row: Rare + Legendary -->
+        <div class="market-row special-row">
+          <div class="special-group">
+            <div class="deck-tile deck-rare" id="deck-rare">
+              <span class="deck-badge">희귀</span>
+              <span class="deck-count" id="deck-count-rare">4</span>
+              <span class="deck-sub">마스터볼 필수</span>
+            </div>
+            <div class="special-slot" id="slot-rare"></div>
+          </div>
+
+          <div class="special-group">
+            <div class="deck-tile deck-legendary" id="deck-legendary">
+              <span class="deck-badge">전설·환상</span>
+              <span class="deck-count" id="deck-count-legendary">4</span>
+              <span class="deck-sub">마스터볼 필수</span>
+            </div>
+            <div class="special-slot" id="slot-legendary"></div>
+          </div>
+        </div>
+
+        <!-- Tier 3 -->
+        <div class="market-row tier-row" data-tier="level3">
+          <button type="button" class="deck-tile deck-lv3" id="deck-level3" title="3단계 비공개 찜하기 (+마스터볼)">
+            <span class="deck-dots">●●●</span>
+            <span class="deck-label">3단계</span>
+            <span class="deck-count" id="deck-count-level3">11</span>
+          </button>
+          <div class="cards-row" id="row-level3"></div>
+        </div>
+
+        <!-- Tier 2 -->
+        <div class="market-row tier-row" data-tier="level2">
+          <button type="button" class="deck-tile deck-lv2" id="deck-level2" title="2단계 비공개 찜하기 (+마스터볼)">
+            <span class="deck-dots">●●</span>
+            <span class="deck-label">2단계</span>
+            <span class="deck-count" id="deck-count-level2">26</span>
+          </button>
+          <div class="cards-row" id="row-level2"></div>
+        </div>
+
+        <!-- Tier 1 -->
+        <div class="market-row tier-row" data-tier="level1">
+          <button type="button" class="deck-tile deck-lv1" id="deck-level1" title="1단계 비공개 찜하기 (+마스터볼)">
+            <span class="deck-dots">●</span>
+            <span class="deck-label">1단계</span>
+            <span class="deck-count" id="deck-count-level1">31</span>
+          </button>
+          <div class="cards-row" id="row-level1"></div>
+        </div>
+      </section>
+
+      <!-- RIGHT: Game Log & Room Chat Drawer -->
+      <aside class="game-drawer" id="game-drawer">
+        <div class="drawer-tabs">
+          <button type="button" class="drawer-tab active" data-drawer="log" id="dtab-log">진행 기록</button>
+          <button type="button" class="drawer-tab" data-drawer="chat" id="dtab-chat">방 채팅</button>
+        </div>
+        <div class="drawer-pane active" id="dpane-log">
+          <div class="game-log-list" id="game-log-list"></div>
+        </div>
+        <div class="drawer-pane" id="dpane-chat">
+          <div class="chat-messages dark" id="game-chat-messages"></div>
+          <div class="quick-emojis" id="quick-emojis">
+            <button type="button" class="emoji-btn" data-emoji="🔥">🔥</button>
+            <button type="button" class="emoji-btn" data-emoji="✨">✨</button>
+            <button type="button" class="emoji-btn" data-emoji="😱">😱</button>
+            <button type="button" class="emoji-btn" data-emoji="👏">👏</button>
+            <button type="button" class="emoji-btn" data-emoji="❤️">❤️</button>
+          </div>
+          <form class="chat-form dark" id="form-game-chat">
+            <input type="text" id="input-game-chat" placeholder="메시지 보내기..." maxlength="180" autocomplete="off" />
+            <button type="submit" class="btn btn-primary btn-sm">전송</button>
+          </form>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- MODAL: TRAINER PROFILE / ENTRY -->
+  <div class="modal-backdrop hidden" id="modal-profile">
+    <div class="modal-card modal-sm">
+      <div class="modal-header">
+        <h2>트레이너 등록</h2>
+        <button type="button" class="modal-close" data-close="modal-profile">×</button>
+      </div>
+      <form id="form-profile" class="modal-body">
+        <p class="muted">닉네임과 파트너 트레이너를 고르면 바로 로비에 입장합니다.</p>
+        <label class="field-label">
+          닉네임
+          <input type="text" id="input-nickname" class="input-full" placeholder="예: 피카츄마스터" maxlength="16" required />
+        </label>
+        <div class="field-label">트레이너 선택</div>
+        <div class="trainer-select-grid" id="profile-trainer-grid"></div>
+        <div class="modal-actions">
+          <button type="submit" class="btn btn-primary btn-block">로비 입장하기</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: CREATE ROOM -->
+  <div class="modal-backdrop hidden" id="modal-create-room">
+    <div class="modal-card modal-md">
+      <div class="modal-header">
+        <h2>새 게임 방 만들기</h2>
+        <button type="button" class="modal-close" data-close="modal-create-room">×</button>
+      </div>
+      <form id="form-create-room" class="modal-body">
+        <label class="field-label">
+          방 이름
+          <input type="text" id="create-room-name" class="input-full" placeholder="예: 우리 둘이 + AI 2명 한 판!" maxlength="32" />
+        </label>
+
+        <div class="form-row-2">
+          <label class="field-label">
+            최대 인원
+            <select id="create-max-players" class="input-full">
+              <option value="2">2인</option>
+              <option value="3">3인</option>
+              <option value="4" selected>4인</option>
+            </select>
+          </label>
+          <label class="field-label">
+            초기 AI 봇 수
+            <select id="create-ai-count" class="input-full">
+              <option value="0">0명 (사람만)</option>
+              <option value="1">1명</option>
+              <option value="2" selected>2명 (2인 + AI 2명 추천!)</option>
+              <option value="3">3명 (솔로 vs AI 3명)</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="form-row-2">
+          <label class="field-label">
+            AI 난이도
+            <select id="create-ai-diff" class="input-full">
+              <option value="easy">쉬움 (가볍게)</option>
+              <option value="normal" selected>보통 (균형)</option>
+              <option value="hard">어려움 (전략적)</option>
+            </select>
+          </label>
+          <label class="field-label">
+            목표 점수
+            <select id="create-target-score" class="input-full">
+              <option value="15">15점 (빠른 게임)</option>
+              <option value="18" selected>18점 (정식 규칙)</option>
+              <option value="21">21점 (장기전)</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="form-row-2">
+          <label class="field-label">
+            턴 제한시간
+            <select id="create-turn-timer" class="input-full">
+              <option value="0" selected>무제한 (여유롭게)</option>
+              <option value="60">60초</option>
+              <option value="120">2분</option>
+              <option value="300">5분</option>
+            </select>
+          </label>
+          <label class="field-label">
+            비밀번호 (선택)
+            <input type="text" id="create-room-password" class="input-full" placeholder="비워두면 공개 방" maxlength="16" />
+          </label>
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" class="btn btn-outline" data-close="modal-create-room">취소</button>
+          <button type="submit" class="btn btn-primary">방 만들기</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: CARD ACTION (Catch / Reserve) -->
+  <div class="modal-backdrop hidden" id="modal-card-action">
+    <div class="modal-card modal-sm">
+      <div class="modal-header">
+        <h2 id="card-modal-title">포켓몬 상세</h2>
+        <button type="button" class="modal-close" data-close="modal-card-action">×</button>
+      </div>
+      <div class="modal-body" id="card-modal-body"></div>
+    </div>
+  </div>
+
+  <!-- MODAL: TOKEN DISCARD (>10 tokens) -->
+  <div class="modal-backdrop hidden" id="modal-discard">
+    <div class="modal-card modal-sm">
+      <div class="modal-header">
+        <h2>볼 토큰 반납 (최대 10개)</h2>
+      </div>
+      <div class="modal-body">
+        <p id="discard-instruction" class="discard-instruction"></p>
+        <div class="discard-grid" id="discard-grid"></div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-primary btn-block" id="btn-confirm-discard" disabled>선택한 토큰 반납</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: EVOLUTION PROMPT -->
+  <div class="modal-backdrop hidden" id="modal-evolve">
+    <div class="modal-card modal-md">
+      <div class="modal-header evolve-header">
+        <h2>✨ 포켓몬 진화 가능!</h2>
+      </div>
+      <div class="modal-body">
+        <p class="muted">행동을 마친 뒤, 조건을 만족하는 포켓몬 1마리를 무료로 진화시킬 수 있습니다. (진화 전 카드는 트레이너 타일 아래로 이동하며 동점 시 승패를 가릅니다.)</p>
+        <div class="evolve-options-list" id="evolve-options-list"></div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-outline btn-block" id="btn-skip-evolve">이번 차례는 진화 건너뛰기</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: RULES POPUP -->
+  <div class="modal-backdrop hidden" id="modal-rules">
+    <div class="modal-card modal-lg">
+      <div class="modal-header">
+        <h2>포켓몬 스플렌더 정식 규칙</h2>
+        <button type="button" class="modal-close" data-close="modal-rules">×</button>
+      </div>
+      <div class="modal-body rules-scroll" id="modal-rules-content"></div>
+    </div>
+  </div>
+
+  <!-- MODAL: VICTORY / SCOREBOARD -->
+  <div class="modal-backdrop hidden" id="modal-victory">
+    <div class="modal-card modal-md">
+      <div class="modal-header victory-header">
+        <h2>🏆 게임 종료!</h2>
+      </div>
+      <div class="modal-body" id="victory-modal-body"></div>
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFICATIONS -->
+  <div class="toast-container" id="toast-container"></div>
+
+  <script src="/pokeballs.js"></script>
+  <script src="/sound.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>

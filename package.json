@@ -1,0 +1,15 @@
+{
+  "name": "pokemon-splendor-online",
+  "version": "1.0.0",
+  "description": "포켓몬 스플렌더 온라인 멀티플레이어 보드게임 (Spendee 스타일 로비 + AI 봇 지원)",
+  "main": "server/index.js",
+  "scripts": {
+    "start": "node server/index.js",
+    "dev": "node server/index.js",
+    "test": "node server/test_engine.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "ws": "^8.18.0"
+  }
+}
