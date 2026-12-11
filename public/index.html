@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>포켓몬 스플렌더 온라인 — PokéSplendor</title>
   <meta name="description" content="친구, 연인, AI 봇과 실시간으로 즐기는 정식 규칙 포켓몬 스플렌더 온라인 멀티플레이어 보드게임. 1세대 포켓몬 90장, 진화 시스템, 희귀·전설 포켓몬, 18점 승부!" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='45' fill='%23ffffff' stroke='%231e242b' stroke-width='6'/%3E%3Cpath d='M5 50 A45 45 0 0 1 95 50 Z' fill='%23e3350d' stroke='%231e242b' stroke-width='6'/%3E%3Crect x='5' y='45' width='90' height='10' fill='%231e242b'/%3E%3Ccircle cx='50' cy='50' r='14' fill='%23ffffff' stroke='%231e242b' stroke-width='6'/%3E%3C/svg%3E" />
@@ -273,13 +273,16 @@
 
       <div class="gsb-right">
         <span class="turn-clock hidden" id="game-turn-clock">01:00</span>
+        <button type="button" class="btn btn-sm btn-ghost-light game-rules-btn" id="btn-game-rules" title="게임 규칙 보기">?</button>
         <button type="button" class="btn btn-sm btn-ghost-light" id="btn-toggle-drawer">로그/채팅</button>
         <button type="button" class="btn btn-sm btn-ghost-light" id="btn-leave-game">나가기</button>
       </div>
     </div>
 
-    <!-- Main 3-column Tabletop Workspace + Optional Log/Chat Drawer -->
-    <div class="tabletop-layout">
+    <!-- Main Tabletop Stage (auto-scaled in landscape) + Optional Log/Chat Drawer -->
+    <div class="game-workspace" id="game-workspace">
+      <div class="tabletop-stage" id="tabletop-stage">
+        <div class="tabletop-layout" id="tabletop-layout">
       <!-- LEFT: Players Column -->
       <aside class="players-column" id="players-column"></aside>
 
@@ -351,12 +354,17 @@
           <div class="cards-row" id="row-level1"></div>
         </div>
       </section>
+        </div>
+      </div>
 
       <!-- RIGHT: Game Log & Room Chat Drawer -->
       <aside class="game-drawer" id="game-drawer">
-        <div class="drawer-tabs">
-          <button type="button" class="drawer-tab active" data-drawer="log" id="dtab-log">진행 기록</button>
-          <button type="button" class="drawer-tab" data-drawer="chat" id="dtab-chat">방 채팅</button>
+        <div class="drawer-header-bar">
+          <div class="drawer-tabs">
+            <button type="button" class="drawer-tab active" data-drawer="log" id="dtab-log">진행 기록</button>
+            <button type="button" class="drawer-tab" data-drawer="chat" id="dtab-chat">방 채팅</button>
+          </div>
+          <button type="button" class="drawer-close-btn" id="btn-close-drawer" title="드로어 닫기" aria-label="드로어 닫기">×</button>
         </div>
         <div class="drawer-pane active" id="dpane-log">
           <div class="game-log-list" id="game-log-list"></div>

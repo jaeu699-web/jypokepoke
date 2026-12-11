@@ -181,6 +181,7 @@ function buildAllCards() {
         cost: buildCost(color, spec.cost),
         evolvesToDexId: fam.s2.dexId,
         evolvesToName: fam.s2.name,
+        evolvesToArtwork: artworkUrl(fam.s2.dexId),
         evolutionReq: {
           color: rotateColor(color, spec.evoShift),
           count: spec.evoCount
@@ -216,6 +217,7 @@ function buildAllCards() {
         cost: buildCost(color, spec.cost),
         evolvesToDexId: fam.s3.dexId,
         evolvesToName: fam.s3.name,
+        evolvesToArtwork: artworkUrl(fam.s3.dexId),
         evolutionReq: {
           color: rotateColor(color, spec.evoShift),
           count: spec.evoCount
@@ -248,6 +250,7 @@ function buildAllCards() {
         cost: buildCost(color, spec.cost),
         evolvesToDexId: null,
         evolvesToName: null,
+        evolvesToArtwork: null,
         evolutionReq: null,
         requiresMasterBall: false,
         canReserve: true
@@ -279,6 +282,7 @@ function buildAllCards() {
       cost: { ...r.cost },
       evolvesToDexId: null,
       evolvesToName: null,
+      evolvesToArtwork: null,
       evolutionReq: null,
       requiresMasterBall: true,
       canReserve: false
@@ -309,6 +313,7 @@ function buildAllCards() {
       cost: { ...l.cost },
       evolvesToDexId: null,
       evolvesToName: null,
+      evolvesToArtwork: null,
       evolutionReq: null,
       requiresMasterBall: true,
       canReserve: false

@@ -32,9 +32,14 @@
     pendingRoomJoin: null,
     lastTurnNotified: null,
     lastActionTs: 0,
-    drawerOpen: window.innerWidth > 1240,
+    drawerOpen: window.innerWidth >= 1260,
     clockInterval: null
   };
+
+  function artworkUrlClient(dexId) {
+    if (!dexId) return '';
+    return `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${dexId}.png`;
+  }
 
   localStorage.setItem('pokesplendor_pid', state.playerId);
 
@@ -368,11 +373,90 @@
     }
   }
 
-  // ---------------- VIEW SWITCHER ----------------
+  // ---------------- VIEW SWITCHER & RESPONSIVE TABLETOP SCALING ----------------
+  let fitRafId = null;
+
+  function resetTabletopScale() {
+    const layout = $('tabletop-layout');
+    if (layout) layout.style.transform = '';
+  }
+
+  function fitTabletopToViewport() {
+    if (!document.body.classList.contains('in-game-mode') || !document.body.classList.contains('game-landscape')) {
+      resetTabletopScale();
+      return;
+    }
+    const stage = $('tabletop-stage');
+    const layout = $('tabletop-layout');
+    if (!stage || !layout) return;
+
+    const availW = stage.clientWidth;
+    const availH = stage.clientHeight;
+    if (availW <= 0 || availH <= 0) return;
+
+    const natW = layout.offsetWidth;
+    const natH = layout.offsetHeight;
+    if (natW <= 0 || natH <= 0) return;
+
+    const padW = availW < 920 ? 6 : 12;
+    const padH = availH < 460 ? 4 : 10;
+    const scale = Math.min((availW - padW) / natW, (availH - padH) / natH, 1.04);
+    const safeScale = Math.max(0.24, Math.floor(scale * 1000) / 1000);
+    layout.style.transform = `translate(-50%, -50%) scale(${safeScale})`;
+  }
+
+  function scheduleFitTabletop() {
+    if (fitRafId) cancelAnimationFrame(fitRafId);
+    fitRafId = requestAnimationFrame(() => {
+      fitRafId = null;
+      fitTabletopToViewport();
+    });
+  }
+
+  function updateDrawerUI() {
+    const workspace = $('game-workspace');
+    if (workspace) {
+      workspace.classList.toggle('drawer-hidden', !state.drawerOpen);
+    }
+    scheduleFitTabletop();
+  }
+
+  function updateGameLayoutMode() {
+    const inGame = !$('view-game').classList.contains('hidden');
+    document.body.classList.toggle('in-game-mode', inGame);
+
+    if (!inGame) {
+      document.body.classList.remove('game-landscape', 'game-portrait');
+      resetTabletopScale();
+      return;
+    }
+
+    const isLandscape = window.innerWidth > window.innerHeight || window.innerWidth >= 900;
+    document.body.classList.toggle('game-landscape', isLandscape);
+    document.body.classList.toggle('game-portrait', !isLandscape);
+
+    if (window.innerWidth < 1260 && state._lastWidth >= 1260) {
+      state.drawerOpen = false;
+    }
+    state._lastWidth = window.innerWidth;
+    updateDrawerUI();
+
+    if (isLandscape) {
+      fitTabletopToViewport();
+      scheduleFitTabletop();
+    } else {
+      resetTabletopScale();
+    }
+  }
+
   function switchView(name) {
     $('view-lobby').classList.toggle('hidden', name !== 'lobby');
     $('view-waiting').classList.toggle('hidden', name !== 'waiting');
     $('view-game').classList.toggle('hidden', name !== 'game');
+    if (name === 'game' && window.innerWidth < 1260) {
+      state.drawerOpen = false;
+    }
+    updateGameLayoutMode();
     window.scrollTo(0, 0);
   }
 
@@ -694,7 +778,7 @@
     }
 
     // Drawer visibility
-    document.querySelector('.tabletop-layout').classList.toggle('drawer-hidden', !state.drawerOpen);
+    updateDrawerUI();
 
     // Clear token selection if not my action turn
     if (!myTurn || game.phase !== 'action') {
@@ -707,6 +791,7 @@
     renderGameLogs(game);
     renderChatList($('game-chat-messages'), state.roomChat);
     updateTurnClock();
+    updateGameLayoutMode();
 
     // Special Phase Modals
     if (myTurn && game.phase === 'discard' && myPlayer) {
@@ -750,25 +835,26 @@
           const tCount = p.tokens[c] || 0;
           return `
             <div class="res-cell" title="${BALL_INFO[c].name}${c !== 'purple' ? ` (보너스 ${bCount} / 토큰 ${tCount})` : ` (조커 토큰 ${tCount})`}">
+              <span class="res-ball-ico">${pokeballSVG(c, 15)}</span>
               <span class="res-bonus ${c} ${bCount === 0 ? 'zero' : ''}">${c === 'purple' ? '★' : bCount}</span>
               <span class="res-token ${tCount === 0 ? 'zero' : ''}">${tCount}</span>
             </div>
           `;
         }).join('');
 
-        // Show up to 8 caught Pokémon mini chips (highlighting those ready to evolve!)
+        // Caught Pokémon mini chips (clickable to inspect card details, highlighting evo-ready!)
         const caughtPreview = p.caught.length
           ? `<div class="ps-caught-preview">
               ${p.caught
-                .map((c) => {
+                .map((c, cIdx) => {
                   const evoReady = isMe && myEvoReadyIds.has(c.id);
                   const evoTip = c.evolvesToName
                     ? ` (진화→${c.evolvesToName}: ${BALL_INFO[c.evolutionReq.color].short}×${c.evolutionReq.count})`
                     : '';
-                  return `<span class="mini-caught-chip ${evoReady ? 'can-evo' : ''}" title="${escapeHtml(c.name)}${escapeHtml(evoTip)}">
+                  return `<button type="button" class="mini-caught-chip ${evoReady ? 'can-evo' : ''}" data-open-caught="${escapeHtml(p.id)}" data-caught-idx="${cIdx}" title="${escapeHtml(c.name)}${escapeHtml(evoTip)} — 클릭해 상세 보기">
                     <img src="${c.artwork}" alt="" ${imgFallbackAttr()} />
                     <span>${escapeHtml(c.name)}</span>
-                  </span>`;
+                  </button>`;
                 })
                 .join('')}
             </div>`
@@ -941,72 +1027,76 @@
   }
 
   function renderPokemonCardHTML(card, tierKey, slotIndex, myPlayer, myTurn, evoDexTargets, special = false) {
-    if (!card) return `<div class="card-empty-slot"></div>`;
+    if (!card) return `<div class="card-empty-slot ${special ? 'special-empty' : ''}"></div>`;
 
     const pay = myPlayer ? calcPaymentClient(myPlayer, card) : { affordable: false };
     const showAfford = myTurn && state.game.phase === 'action' && pay.affordable;
     const isEvoTarget = evoDexTargets.has(card.dexId);
 
-    const bonusIcons = Array.from({ length: card.bonusCount || 1 }, () => pokeballSVG(card.bonusColor, 19)).join('');
+    const headerColorClass =
+      card.tierKey === 'rare'
+        ? 'hdr-rare'
+        : card.tierKey === 'legendary'
+          ? 'hdr-legendary'
+          : `hdr-${card.bonusColor}`;
+
+    const bonusSize = (card.bonusCount || 1) > 1 ? 18 : 21;
+    const bonusIcons = Array.from({ length: card.bonusCount || 1 }, () => pokeballSVG(card.bonusColor, bonusSize)).join('');
 
     const costPills = ALL_COLORS.filter((c) => (card.cost[c] || 0) > 0)
       .map((c) => {
-        if (c === 'purple') {
-          return `<span class="cost-pill purple" title="마스터볼 필수">${pokeballSVG('purple', 13)}${card.cost[c]}</span>`;
-        }
-        return `<span class="cost-pill ${c}" title="${BALL_INFO[c].name} ${card.cost[c]}개">${card.cost[c]}</span>`;
+        return `<span class="cost-ball-pill cost-${c}" title="${BALL_INFO[c].name} ${card.cost[c]}개">
+          <span class="cost-ball-num">${card.cost[c]}</span>
+          ${pokeballSVG(c, 15)}
+        </span>`;
       })
       .join('');
 
-    if (special) {
-      const specialLabel = card.tierKey === 'legendary' ? '전설·환상' : '희귀';
-      return `
-        <button type="button"
-          class="poke-card special-card tier-${card.tierKey} ${showAfford ? 'affordable' : ''}"
-          data-card-tier="${tierKey}" data-card-slot="${slotIndex}">
-          <div class="card-top-row">
-            <span class="special-vp-badge ${card.points > 0 ? 'has-vp' : ''}">${card.points > 0 ? `${card.points}점` : specialLabel}</span>
-            <span class="card-bonus-group">${bonusIcons}</span>
+    let headerCenterHtml = '';
+    if (card.evolutionReq && card.evolvesToDexId) {
+      const evoArt = card.evolvesToArtwork || artworkUrlClient(card.evolvesToDexId);
+      const evoMet = Boolean(myPlayer && (myPlayer.bonuses[card.evolutionReq.color] || 0) >= card.evolutionReq.count);
+      headerCenterHtml = `
+        <div class="card-evo-widget ${evoMet ? 'evo-ready' : ''}" title="진화 → ${escapeHtml(card.evolvesToName)} (${BALL_INFO[card.evolutionReq.color].name} 보너스 ${card.evolutionReq.count}개)">
+          <div class="card-evo-mini-wrap">
+            <img class="card-evo-mini-art" src="${evoArt}" alt="${escapeHtml(card.evolvesToName)}" ${imgFallbackAttr()} />
           </div>
-          <div class="special-mid-row">
-            <div class="special-card-art">
-              ${showAfford ? '<span class="affordable-pill">포획</span>' : ''}
-              <img src="${card.artwork}" alt="${escapeHtml(card.name)}" ${imgFallbackAttr()} />
-            </div>
-            <div class="special-card-meta">
-              <span class="card-poke-name">${escapeHtml(card.name)}</span>
-              <span class="special-sub-tag">${specialLabel} · 보너스×2</span>
-            </div>
+          <div class="card-evo-arrow evo-bg-${card.evolutionReq.color}">
+            <span class="card-evo-arrow-tip" aria-hidden="true"></span>
+            <span class="card-evo-req-num">${card.evolutionReq.count}</span>
+            ${pokeballSVG(card.evolutionReq.color, 11)}
           </div>
-          <div class="card-costs">${costPills}</div>
-        </button>
+        </div>
       `;
+    } else if (special) {
+      const specialLabel = card.tierKey === 'legendary' ? '전설·환상' : '희귀';
+      headerCenterHtml = `<span class="card-special-pill">${specialLabel}</span>`;
     }
 
-    const evoHtml = card.evolutionReq
-      ? `<div class="card-evo-line" title="진화: ${escapeHtml(card.evolvesToName)} (${BALL_INFO[card.evolutionReq.color].name} 보너스 ${card.evolutionReq.count}개)">
-          <span class="evo-dot" style="background:${BALL_INFO[card.evolutionReq.color].hex}"></span>
-          <span>×${card.evolutionReq.count} → ${escapeHtml(card.evolvesToName)}</span>
-        </div>`
-      : '';
+    const vpHtml = card.points > 0 ? `<span class="card-vp-outline">${card.points}</span>` : '';
 
     return `
       <button type="button"
-        class="poke-card bg-${card.bonusColor} ${showAfford ? 'affordable' : ''} ${isEvoTarget ? 'evo-target-glow' : ''}"
+        class="poke-card real-card ${special ? 'special-card' : ''} tier-${card.tierKey} bg-${card.bonusColor} ${showAfford ? 'affordable' : ''} ${isEvoTarget ? 'evo-target-glow' : ''}"
         data-card-tier="${tierKey}" data-card-slot="${slotIndex}">
-        <div class="card-top-row">
-          <span class="card-vp ${card.points === 0 ? 'zero' : ''}">${card.points}</span>
-          <span class="card-bonus-group">${bonusIcons}</span>
+        <div class="card-header-band ${headerColorClass}">
+          <div class="card-hdr-left">${vpHtml}</div>
+          <div class="card-hdr-center">${headerCenterHtml}</div>
+          <div class="card-hdr-right"><span class="card-bonus-group">${bonusIcons}</span></div>
         </div>
-        <div class="card-art-wrap">
-          ${showAfford ? '<span class="affordable-pill">포획</span>' : ''}
-          ${isEvoTarget ? '<span class="affordable-pill" style="left:auto;right:0;background:#D97706;">진화 대상</span>' : ''}
-          <img class="card-art-img" src="${card.artwork}" alt="${escapeHtml(card.name)}" ${imgFallbackAttr()} />
-        </div>
-        <div class="card-bottom-block">
-          <div class="card-poke-name">${escapeHtml(card.name)}</div>
-          ${evoHtml}
-          <div class="card-costs">${costPills}</div>
+        <div class="card-body-split">
+          <div class="card-cost-rail">
+            <span class="cost-rail-label">잡기</span>
+            <div class="cost-rail-list">${costPills}</div>
+          </div>
+          <div class="card-main-stage">
+            <div class="card-stage-badges">
+              ${showAfford ? '<span class="card-status-tag catchable">포획</span>' : ''}
+              ${isEvoTarget ? '<span class="card-status-tag evo-target">진화 대상</span>' : ''}
+            </div>
+            <img class="card-main-art" src="${card.artwork}" alt="${escapeHtml(card.name)}" ${imgFallbackAttr()} />
+            <span class="card-name-pill">${escapeHtml(card.name)}</span>
+          </div>
         </div>
       </button>
     `;
@@ -1091,6 +1181,7 @@
     const myPlayer = getMyGamePlayer();
     const myTurn = isMyTurn() && game.phase === 'action';
     const isMyReserved = source === 'reserved' && ownerId === state.playerId;
+    const ownerPlayer = ownerId ? game.players.find((p) => p.id === ownerId) : null;
 
     $('card-modal-title').textContent = `${card.name} (${card.eng})`;
 
@@ -1098,23 +1189,66 @@
     const bonusIcons = Array.from({ length: card.bonusCount || 1 }, () => pokeballSVG(card.bonusColor, 22)).join('');
 
     const costList = ALL_COLORS.filter((c) => (card.cost[c] || 0) > 0)
-      .map((c) => `<span class="cost-pill ${c}">${c === 'purple' ? 'M ' : ''}${card.cost[c]}</span>`)
-      .join(' ');
+      .map(
+        (c) => `<span class="modal-cost-chip cost-${c}" title="${BALL_INFO[c].name} ${card.cost[c]}개">
+          ${pokeballSVG(c, 18)}
+          <span class="modal-cost-name">${BALL_INFO[c].short}</span>
+          <strong class="modal-cost-num">×${card.cost[c]}</strong>
+        </span>`
+      )
+      .join('');
 
-    const evoInfo = card.evolutionReq
-      ? `<p style="margin:6px 0 0;font-size:0.84rem;"><strong>진화 조건:</strong> ${BALL_INFO[card.evolutionReq.color].name} 보너스 ${card.evolutionReq.count}개 → <strong>${escapeHtml(card.evolvesToName)}</strong></p>`
-      : card.requiresMasterBall
-        ? `<p style="margin:6px 0 0;font-size:0.84rem;color:#6D28D9;"><strong>특수 포켓몬:</strong> 마스터볼 필수 · 찜하기 불가 · 영구 보너스 2개</p>`
-        : `<p style="margin:6px 0 0;font-size:0.84rem;color:#64748B;">최종 진화 단계</p>`;
+    let evoBoxHtml = '';
+    if (card.evolutionReq && card.evolvesToDexId) {
+      const reqColor = card.evolutionReq.color;
+      const reqCount = card.evolutionReq.count;
+      const refPlayer = source === 'caught' && ownerPlayer ? ownerPlayer : myPlayer;
+      const haveBonus = refPlayer ? refPlayer.bonuses[reqColor] || 0 : 0;
+      const isMet = haveBonus >= reqCount;
+      const evoArt = card.evolvesToArtwork || artworkUrlClient(card.evolvesToDexId);
+      const bonusOwnerLabel = source === 'caught' && ownerPlayer && ownerPlayer.id !== state.playerId ? `${ownerPlayer.name} 보너스` : '내 보너스';
+
+      evoBoxHtml = `
+        <div class="modal-evo-box ${isMet ? 'evo-met' : ''}">
+          <div class="modal-evo-left">
+            <div class="modal-evo-title">✨ 진화 조건 (영구 보너스)</div>
+            <div class="modal-evo-req-row">
+              <span class="modal-evo-ball-chip">
+                ${pokeballSVG(reqColor, 18)}
+                <span>${BALL_INFO[reqColor].name} × ${reqCount}</span>
+              </span>
+              <span class="modal-evo-progress ${isMet ? 'met' : ''}">
+                ${escapeHtml(bonusOwnerLabel)} <strong>${haveBonus}/${reqCount}</strong>${isMet ? ' ✓' : ''}
+              </span>
+            </div>
+          </div>
+          <div class="modal-evo-arrow-sep">→</div>
+          <div class="modal-evo-target">
+            <img src="${evoArt}" alt="${escapeHtml(card.evolvesToName)}" ${imgFallbackAttr()} />
+            <span>${escapeHtml(card.evolvesToName)}</span>
+          </div>
+        </div>
+      `;
+    } else if (card.requiresMasterBall) {
+      evoBoxHtml = `<div class="modal-special-note">🌟 <strong>특수 포켓몬:</strong> 마스터볼 필수 · 찜하기 불가 · 영구 보너스 2개</div>`;
+    } else {
+      evoBoxHtml = `<div class="modal-final-note">최종 진화 단계 포켓몬</div>`;
+    }
 
     let paymentText = '';
-    if (myPlayer && (source === 'board' || isMyReserved)) {
+    if (source === 'caught' && ownerPlayer) {
+      paymentText = `<div class="payment-summary" style="background:#EFF6FF;color:#1E40AF;">
+        🎒 <strong>${escapeHtml(ownerPlayer.name)}</strong>님이 포획하여 보유 중인 포켓몬입니다.
+      </div>`;
+    } else if (myPlayer && (source === 'board' || isMyReserved)) {
       if (pay.affordable) {
-        const spent = ALL_COLORS.filter((c) => (pay.payment[c] || 0) > 0)
-          .map((c) => `${BALL_INFO[c].name}×${pay.payment[c]}`)
-          .join(', ');
+        const spentChips = ALL_COLORS.filter((c) => (pay.payment[c] || 0) > 0)
+          .map(
+            (c) => `<span class="spent-ball-inline">${pokeballSVG(c, 15)} ${BALL_INFO[c].short}×${pay.payment[c]}</span>`
+          )
+          .join(' ');
         paymentText = `<div class="payment-summary" style="background:#DCFCE7;color:#166534;">
-          ✅ <strong>포획 가능!</strong> 지불할 토큰: ${spent || '무료 (보너스로 전액 할인!)'}
+          ✅ <strong>포획 가능!</strong> 지불할 토큰: ${spentChips || '무료 (보너스로 전액 할인!)'}
         </div>`;
       } else if (pay.needsMasterMissing) {
         paymentText = `<div class="payment-summary" style="background:#FEE2E2;color:#B91C1C;">
@@ -1153,18 +1287,20 @@
 
     $('card-modal-body').innerHTML = `
       <div class="card-detail-hero">
-        <img src="${card.artwork}" alt="${escapeHtml(card.name)}" ${imgFallbackAttr()} />
+        <img class="card-detail-art" src="${card.artwork}" alt="${escapeHtml(card.name)}" ${imgFallbackAttr()} />
         <div class="card-detail-info">
           <h3>${escapeHtml(card.name)} ${card.points > 0 ? `<span class="badge-pill badge-target">${card.points}점</span>` : ''}</h3>
-          <div style="display:flex;align-items:center;gap:6px;margin-bottom:8px;">
+          <div class="modal-bonus-row">
             <span class="muted">보너스:</span> ${bonusIcons}
+            <span class="modal-bonus-name">${BALL_INFO[card.bonusColor].name}${card.bonusCount > 1 ? ` ×${card.bonusCount}` : ''}</span>
           </div>
-          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-            <span class="muted">비용:</span> ${costList}
+          <div class="modal-cost-section">
+            <span class="muted">잡기 비용:</span>
+            <div class="modal-cost-chips">${costList}</div>
           </div>
-          ${evoInfo}
         </div>
       </div>
+      ${evoBoxHtml}
       ${paymentText}
       <div class="modal-action-stack">${actions.join('')}</div>
     `;
@@ -1531,9 +1667,16 @@
     });
 
     // Game Table interactions
+    $('btn-game-rules')?.addEventListener('click', () => openModal('modal-rules'));
+
     $('btn-toggle-drawer').addEventListener('click', () => {
       state.drawerOpen = !state.drawerOpen;
-      document.querySelector('.tabletop-layout').classList.toggle('drawer-hidden', !state.drawerOpen);
+      updateDrawerUI();
+    });
+
+    $('btn-close-drawer')?.addEventListener('click', () => {
+      state.drawerOpen = false;
+      updateDrawerUI();
     });
 
     $('btn-leave-game').addEventListener('click', () => {
@@ -1614,8 +1757,20 @@
       });
     });
 
-    // Reserved card clicks inside Players Column
+    // Reserved & Caught card clicks inside Players Column
     $('players-column').addEventListener('click', (e) => {
+      const caughtBtn = e.target.closest('[data-open-caught]');
+      if (caughtBtn && state.game) {
+        const ownerId = caughtBtn.dataset.openCaught;
+        const idx = Number(caughtBtn.dataset.caughtIdx);
+        const owner = state.game.players.find((p) => p.id === ownerId);
+        const card = owner?.caught?.[idx];
+        if (!card) return;
+        window.SoundFX.click();
+        openCardActionModal({ card, source: 'caught', ownerId });
+        return;
+      }
+
       const btn = e.target.closest('[data-open-reserved]');
       if (!btn || !state.game) return;
       const ownerId = btn.dataset.openReserved;
@@ -1671,6 +1826,17 @@
 
     // 1s clock ticker
     state.clockInterval = setInterval(updateTurnClock, 1000);
+
+    // Responsive viewport resize & orientation recalculation
+    state._lastWidth = window.innerWidth;
+    window.addEventListener('resize', () => {
+      updateGameLayoutMode();
+    });
+    window.addEventListener('orientationchange', () => {
+      updateGameLayoutMode();
+      setTimeout(updateGameLayoutMode, 140);
+      setTimeout(updateGameLayoutMode, 360);
+    });
   }
 
   // ---------------- BOOTSTRAP ----------------

@@ -21,6 +21,17 @@ for (const color of BALL_COLORS) {
   assert.strictEqual(ALL_CARDS.filter((c) => c.tierKey === 'legendary' && c.bonusColor === color).length, 1);
 }
 
+for (const c of ALL_CARDS) {
+  if (c.tierKey === 'level1' || c.tierKey === 'level2') {
+    assert.ok(
+      typeof c.evolvesToArtwork === 'string' && c.evolvesToArtwork.includes(`/${c.evolvesToDexId}.png`),
+      `Card ${c.id} must have valid evolvesToArtwork`
+    );
+  } else {
+    assert.strictEqual(c.evolvesToArtwork, null, `Card ${c.id} should not have evolvesToArtwork`);
+  }
+}
+
 console.log('2. Checking Rare/Legendary reserve ban and Master Ball requirement...');
 const testGame = createGame(
   [
