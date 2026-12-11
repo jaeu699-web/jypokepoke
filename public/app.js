@@ -375,10 +375,12 @@
 
   // ---------------- VIEW SWITCHER & RESPONSIVE TABLETOP SCALING ----------------
   let fitRafId = null;
+  let lastAppliedScale = null;
 
   function resetTabletopScale() {
     const layout = $('tabletop-layout');
     if (layout) layout.style.transform = '';
+    lastAppliedScale = null;
   }
 
   function fitTabletopToViewport() {
@@ -394,15 +396,18 @@
     const availH = stage.clientHeight;
     if (availW <= 0 || availH <= 0) return;
 
-    const natW = layout.offsetWidth;
-    const natH = layout.offsetHeight;
+    const natW = Math.max(layout.offsetWidth, layout.scrollWidth);
+    const natH = Math.max(layout.offsetHeight, layout.scrollHeight);
     if (natW <= 0 || natH <= 0) return;
 
-    const padW = availW < 920 ? 6 : 12;
-    const padH = availH < 460 ? 4 : 10;
+    const padW = availW < 920 ? 8 : 14;
+    const padH = availH < 460 ? 6 : 12;
     const scale = Math.min((availW - padW) / natW, (availH - padH) / natH, 1.04);
     const safeScale = Math.max(0.24, Math.floor(scale * 1000) / 1000);
-    layout.style.transform = `translate(-50%, -50%) scale(${safeScale})`;
+    if (safeScale !== lastAppliedScale) {
+      lastAppliedScale = safeScale;
+      layout.style.transform = `translate(-50%, -50%) scale(${safeScale})`;
+    }
   }
 
   function scheduleFitTabletop() {
@@ -814,10 +819,12 @@
   }
 
   function renderPlayersColumn(game, myPlayer, myTurn) {
-    // Identify which of my caught Pokémon can evolve once conditions are met
+    // Identify which of my caught Pokémon can evolve once conditions are met, and their target dexIds
     const myEvoReadyIds = new Set();
+    const myEvoTargetDexIds = new Set();
     if (myPlayer) {
       for (const c of myPlayer.caught) {
+        if (c.evolvesToDexId) myEvoTargetDexIds.add(c.evolvesToDexId);
         if (c.evolutionReq && (myPlayer.bonuses[c.evolutionReq.color] || 0) >= c.evolutionReq.count) {
           myEvoReadyIds.add(c.id);
         }
@@ -835,53 +842,96 @@
           const tCount = p.tokens[c] || 0;
           return `
             <div class="res-cell" title="${BALL_INFO[c].name}${c !== 'purple' ? ` (보너스 ${bCount} / 토큰 ${tCount})` : ` (조커 토큰 ${tCount})`}">
-              <span class="res-ball-ico">${pokeballSVG(c, 15)}</span>
+              <span class="res-ball-ico">${pokeballSVG(c, 20)}</span>
               <span class="res-bonus ${c} ${bCount === 0 ? 'zero' : ''}">${c === 'purple' ? '★' : bCount}</span>
               <span class="res-token ${tCount === 0 ? 'zero' : ''}">${tCount}</span>
             </div>
           `;
         }).join('');
 
-        // Caught Pokémon mini chips (clickable to inspect card details, highlighting evo-ready!)
+        // Caught Pokémon mini chips (clickable to inspect card details, with clear evolution condition & next artwork!)
         const caughtPreview = p.caught.length
-          ? `<div class="ps-caught-preview">
+          ? `<div class="ps-caught-preview ${isMe ? 'mine' : ''}">
               ${p.caught
                 .map((c, cIdx) => {
-                  const evoReady = isMe && myEvoReadyIds.has(c.id);
-                  const evoTip = c.evolvesToName
-                    ? ` (진화→${c.evolvesToName}: ${BALL_INFO[c.evolutionReq.color].short}×${c.evolutionReq.count})`
+                  const hasEvo = Boolean(c.evolutionReq && c.evolvesToDexId);
+                  const reqColor = hasEvo ? c.evolutionReq.color : null;
+                  const reqCount = hasEvo ? c.evolutionReq.count : 0;
+                  const haveBonus = hasEvo ? p.bonuses[reqColor] || 0 : 0;
+                  const evoReady = hasEvo && (isMe ? myEvoReadyIds.has(c.id) : haveBonus >= reqCount);
+                  const evoArt = hasEvo ? c.evolvesToArtwork || artworkUrlClient(c.evolvesToDexId) : '';
+                  const evoTip = hasEvo
+                    ? ` (진화→${c.evolvesToName}: ${BALL_INFO[reqColor].name} 보너스 ${haveBonus}/${reqCount})`
                     : '';
-                  return `<button type="button" class="mini-caught-chip ${evoReady ? 'can-evo' : ''}" data-open-caught="${escapeHtml(p.id)}" data-caught-idx="${cIdx}" title="${escapeHtml(c.name)}${escapeHtml(evoTip)} — 클릭해 상세 보기">
-                    <img src="${c.artwork}" alt="" ${imgFallbackAttr()} />
-                    <span>${escapeHtml(c.name)}</span>
+                  const evoPill = hasEvo
+                    ? `<span class="mini-evo-badge evo-bg-${reqColor} ${evoReady ? 'met' : ''}">
+                        <span class="mini-evo-tri">▲</span>
+                        ${pokeballSVG(reqColor, 13)}
+                        <span class="mini-evo-cnt">${isMe ? `${haveBonus}/${reqCount}` : reqCount}</span>
+                        <span class="mini-evo-arr">→</span>
+                        <img class="mini-evo-target-img" src="${evoArt}" alt="${escapeHtml(c.evolvesToName)}" ${imgFallbackAttr()} />
+                      </span>`
+                    : '';
+                  return `<button type="button" class="mini-caught-chip ${hasEvo ? 'has-evo' : ''} ${evoReady ? 'can-evo' : ''}" data-open-caught="${escapeHtml(p.id)}" data-caught-idx="${cIdx}" title="${escapeHtml(c.name)}${escapeHtml(evoTip)} — 클릭해 상세 보기">
+                    <img class="mini-caught-art" src="${c.artwork}" alt="" ${imgFallbackAttr()} />
+                    <span class="mini-caught-name">${escapeHtml(c.name)}</span>
+                    ${evoPill}
                   </button>`;
                 })
                 .join('')}
             </div>`
           : '';
 
-        // Reserved cards row
+        // Reserved cards row (Hand cards with clear bonus ball, catch status, and evolution info!)
         const reservedHtml =
           p.reserved.length > 0
-            ? `<div class="ps-reserved-row">
+            ? `<div class="ps-reserved-row ${isMe ? 'mine' : ''}">
                 ${p.reserved
                   .map((r, rIdx) => {
                     if (r.hidden) {
                       return `<div class="reserved-mini-card" title="비공개 찜한 카드 (${r.tier}단계)">
-                        <span style="font-size:0.75rem;font-weight:800;">?</span>
+                        <span style="font-size:0.8rem;font-weight:800;">?</span>
                         <div class="reserved-mini-meta">
                           <span class="reserved-mini-name">${r.tier}단계 비공개</span>
                           <span class="reserved-mini-pts">찜한 카드</span>
                         </div>
                       </div>`;
                     }
-                    const afford = isMe && myTurn && game.phase === 'action' && calcPaymentClient(myPlayer, r.card).affordable;
-                    return `<button type="button" class="reserved-mini-card ${afford ? 'affordable' : ''}" data-open-reserved="${escapeHtml(p.id)}" data-res-idx="${rIdx}" title="${escapeHtml(r.card.name)} 상세 보기">
-                      <img src="${r.card.artwork}" alt="" ${imgFallbackAttr()} />
-                      <div class="reserved-mini-meta">
-                        <span class="reserved-mini-name">${escapeHtml(r.card.name)}</span>
-                        <span class="reserved-mini-pts">${r.card.points > 0 ? `${r.card.points}점` : '0점'}${afford ? ' · 포획!' : ''}</span>
+                    const rc = r.card;
+                    const afford = isMe && myTurn && game.phase === 'action' && calcPaymentClient(myPlayer, rc).affordable;
+                    const isMyEvoTarget = isMe && myEvoTargetDexIds.has(rc.dexId);
+                    let evoLineHtml = '';
+                    if (rc.evolutionReq && rc.evolvesToDexId) {
+                      const reqC = rc.evolutionReq.color;
+                      const reqN = rc.evolutionReq.count;
+                      const haveB = p.bonuses[reqC] || 0;
+                      const met = haveB >= reqN;
+                      const rcEvoArt = rc.evolvesToArtwork || artworkUrlClient(rc.evolvesToDexId);
+                      evoLineHtml = `
+                        <div class="reserved-evo-row ${met ? 'met' : ''}">
+                          <span class="reserved-evo-pill evo-bg-${reqC}">
+                            <span>▲</span>${pokeballSVG(reqC, 13)}<span>${isMe ? `${haveB}/${reqN}` : reqN}</span>
+                          </span>
+                          <span class="reserved-evo-arr">→</span>
+                          <img class="reserved-evo-art" src="${rcEvoArt}" alt="${escapeHtml(rc.evolvesToName)}" ${imgFallbackAttr()} />
+                          <span class="reserved-evo-name">${escapeHtml(rc.evolvesToName)}</span>
+                        </div>
+                      `;
+                    }
+                    return `<button type="button" class="reserved-mini-card ${afford ? 'affordable' : ''} ${isMyEvoTarget ? 'evo-target-hand' : ''}" data-open-reserved="${escapeHtml(p.id)}" data-res-idx="${rIdx}" title="${escapeHtml(rc.name)} 상세 보기">
+                      <div class="reserved-card-top">
+                        <img class="reserved-card-art" src="${rc.artwork}" alt="" ${imgFallbackAttr()} />
+                        <div class="reserved-mini-meta">
+                          <span class="reserved-mini-name">
+                            <span>${escapeHtml(rc.name)}</span>
+                            ${pokeballSVG(rc.bonusColor, 15)}
+                          </span>
+                          <span class="reserved-mini-pts">
+                            ${rc.points > 0 ? `${rc.points}점` : '0점'}${afford ? ' · 포획!' : ''}${isMyEvoTarget ? ' · ✨진화대상' : ''}
+                          </span>
+                        </div>
                       </div>
+                      ${evoLineHtml}
                     </button>`;
                   })
                   .join('')}
@@ -935,7 +985,7 @@
           title="${BALL_INFO[c].name} (${count}개 남음)${isMaster ? ' — 포켓몬 찜하기로 획득' : ''}">
           ${selN > 0 ? `<span class="bank-sel-badge">+${selN}</span>` : ''}
           <span class="bank-count-pill">${count}</span>
-          ${pokeballSVG(c, 28)}
+          ${pokeballSVG(c, 36)}
           <span class="bank-ball-label">${BALL_INFO[c].short}</span>
         </button>
       `;
@@ -945,7 +995,7 @@
     const tray = $('token-selection-tray');
     if (canPick && state.selectedTokens.length > 0) {
       tray.classList.remove('hidden');
-      $('selected-balls-preview').innerHTML = state.selectedTokens.map((c) => pokeballSVG(c, 22)).join('');
+      $('selected-balls-preview').innerHTML = state.selectedTokens.map((c) => pokeballSVG(c, 26)).join('');
 
       const valid = validateSelectedTokens(game, state.selectedTokens);
       $('tray-hint').textContent = valid.hint;
@@ -1040,14 +1090,15 @@
           ? 'hdr-legendary'
           : `hdr-${card.bonusColor}`;
 
-    const bonusSize = (card.bonusCount || 1) > 1 ? 18 : 21;
+    const bonusSize = (card.bonusCount || 1) > 1 ? 21 : 25;
     const bonusIcons = Array.from({ length: card.bonusCount || 1 }, () => pokeballSVG(card.bonusColor, bonusSize)).join('');
 
+    const costBallSize = special ? 17 : 19;
     const costPills = ALL_COLORS.filter((c) => (card.cost[c] || 0) > 0)
       .map((c) => {
         return `<span class="cost-ball-pill cost-${c}" title="${BALL_INFO[c].name} ${card.cost[c]}개">
           <span class="cost-ball-num">${card.cost[c]}</span>
-          ${pokeballSVG(c, 15)}
+          ${pokeballSVG(c, costBallSize)}
         </span>`;
       })
       .join('');
@@ -1064,7 +1115,7 @@
           <div class="card-evo-arrow evo-bg-${card.evolutionReq.color}">
             <span class="card-evo-arrow-tip" aria-hidden="true"></span>
             <span class="card-evo-req-num">${card.evolutionReq.count}</span>
-            ${pokeballSVG(card.evolutionReq.color, 11)}
+            ${pokeballSVG(card.evolutionReq.color, 14)}
           </div>
         </div>
       `;
@@ -1186,12 +1237,12 @@
     $('card-modal-title').textContent = `${card.name} (${card.eng})`;
 
     const pay = myPlayer ? calcPaymentClient(myPlayer, card) : { affordable: false, payment: {} };
-    const bonusIcons = Array.from({ length: card.bonusCount || 1 }, () => pokeballSVG(card.bonusColor, 22)).join('');
+    const bonusIcons = Array.from({ length: card.bonusCount || 1 }, () => pokeballSVG(card.bonusColor, 26)).join('');
 
     const costList = ALL_COLORS.filter((c) => (card.cost[c] || 0) > 0)
       .map(
         (c) => `<span class="modal-cost-chip cost-${c}" title="${BALL_INFO[c].name} ${card.cost[c]}개">
-          ${pokeballSVG(c, 18)}
+          ${pokeballSVG(c, 22)}
           <span class="modal-cost-name">${BALL_INFO[c].short}</span>
           <strong class="modal-cost-num">×${card.cost[c]}</strong>
         </span>`
@@ -1214,7 +1265,7 @@
             <div class="modal-evo-title">✨ 진화 조건 (영구 보너스)</div>
             <div class="modal-evo-req-row">
               <span class="modal-evo-ball-chip">
-                ${pokeballSVG(reqColor, 18)}
+                ${pokeballSVG(reqColor, 22)}
                 <span>${BALL_INFO[reqColor].name} × ${reqCount}</span>
               </span>
               <span class="modal-evo-progress ${isMet ? 'met' : ''}">
@@ -1344,7 +1395,7 @@
         const sel = state.discardSelection[c] || 0;
         return `
           <div class="discard-tile">
-            ${pokeballSVG(c, 32)}
+            ${pokeballSVG(c, 38)}
             <span style="font-size:0.78rem;font-weight:700;">${BALL_INFO[c].short} (보유 ${have})</span>
             <div class="discard-stepper">
               <button type="button" class="step-btn" data-disc-color="${c}" data-disc-delta="-1" ${sel <= 0 ? 'disabled' : ''}>-</button>
@@ -1827,7 +1878,7 @@
     // 1s clock ticker
     state.clockInterval = setInterval(updateTurnClock, 1000);
 
-    // Responsive viewport resize & orientation recalculation
+    // Responsive viewport resize, visualViewport (iPad Safari) & ResizeObserver recalculation
     state._lastWidth = window.innerWidth;
     window.addEventListener('resize', () => {
       updateGameLayoutMode();
@@ -1837,6 +1888,22 @@
       setTimeout(updateGameLayoutMode, 140);
       setTimeout(updateGameLayoutMode, 360);
     });
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener('resize', () => {
+        updateGameLayoutMode();
+      });
+    }
+    if (typeof ResizeObserver !== 'undefined') {
+      const ro = new ResizeObserver(() => {
+        if (document.body.classList.contains('in-game-mode') && document.body.classList.contains('game-landscape')) {
+          scheduleFitTabletop();
+        }
+      });
+      const stageEl = $('tabletop-stage');
+      const layoutEl = $('tabletop-layout');
+      if (stageEl) ro.observe(stageEl);
+      if (layoutEl) ro.observe(layoutEl);
+    }
   }
 
   // ---------------- BOOTSTRAP ----------------

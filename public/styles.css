@@ -23,10 +23,10 @@
   --success: #15803D;
 
   /* Pokéball palette */
-  --ball-red: #E3350D;
+  --ball-red: #DF2910;
   --ball-blue: #2B72C9;
   --ball-black: #33373F;
-  --ball-pink: #E45A92;
+  --ball-pink: #F056A8;
   --ball-yellow: #E5A00D;
   --ball-purple: #7C3AED;
 
@@ -1635,15 +1635,16 @@ html, body {
   align-items: center;
   gap: 3px;
   background: rgba(255, 255, 255, 0.1);
-  border: 1px solid rgba(255, 255, 255, 0.15);
-  border-radius: 5px;
-  padding: 2px 5px 2px 2px;
-  font-size: 0.67rem;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 6px;
+  padding: 2px 5px 2px 3px;
+  font-size: 0.68rem;
   font-weight: 700;
   font-family: inherit;
   color: #E2E8F0;
   cursor: pointer;
   transition: background 0.14s ease, border-color 0.14s ease, transform 0.1s ease;
+  max-width: 100%;
 }
 
 .mini-caught-chip:hover {
@@ -1653,34 +1654,87 @@ html, body {
 }
 
 .mini-caught-chip.can-evo {
-  background: rgba(245, 158, 11, 0.3);
-  border: 1px solid #FBBF24;
+  background: rgba(245, 158, 11, 0.32);
+  border: 1.5px solid #FDE047;
   color: #FEF3C7;
+  box-shadow: 0 0 8px rgba(250, 204, 21, 0.35);
 }
 
-.mini-caught-chip img {
-  width: 18px;
-  height: 18px;
+.mini-caught-art {
+  width: 20px;
+  height: 20px;
   object-fit: contain;
+  flex-shrink: 0;
+}
+
+.mini-caught-name {
+  white-space: nowrap;
+}
+
+.mini-evo-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 1px 4px;
+  border-radius: 999px;
+  font-family: var(--font-num);
+  font-size: 0.64rem;
+  font-weight: 800;
+  color: #FFFFFF;
+  background: rgba(15, 23, 42, 0.68);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  margin-left: 2px;
+}
+
+.mini-evo-badge.evo-bg-red { border-color: #F87171; background: rgba(185, 28, 28, 0.72); }
+.mini-evo-badge.evo-bg-blue { border-color: #60A5FA; background: rgba(29, 78, 216, 0.72); }
+.mini-evo-badge.evo-bg-black { border-color: #94A3B8; background: rgba(30, 34, 42, 0.85); }
+.mini-evo-badge.evo-bg-pink { border-color: #F9A8D4; background: rgba(190, 24, 93, 0.72); }
+.mini-evo-badge.evo-bg-yellow { border-color: #FDE047; background: rgba(161, 98, 7, 0.82); }
+
+.mini-evo-badge.met {
+  border-color: #FDE047;
+  box-shadow: 0 0 6px rgba(253, 224, 71, 0.85);
+}
+
+.mini-evo-tri {
+  font-size: 0.55rem;
+  opacity: 0.9;
+}
+
+.mini-evo-arr {
+  font-size: 0.62rem;
+  opacity: 0.85;
+}
+
+.mini-evo-target-img {
+  width: 17px;
+  height: 17px;
+  object-fit: contain;
+  background: rgba(255, 255, 255, 0.9);
+  border-radius: 50%;
+  padding: 1px;
+  flex-shrink: 0;
 }
 
 .ps-reserved-row {
   display: flex;
+  flex-wrap: wrap;
   gap: 5px;
   padding-top: 6px;
-  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
 }
 
 .reserved-mini-card {
-  flex: 1;
+  flex: 1 1 124px;
   min-width: 0;
   background: rgba(255, 255, 255, 0.1);
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  border-radius: 7px;
-  padding: 4px 5px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 8px;
+  padding: 4px 6px;
   display: flex;
-  align-items: center;
-  gap: 5px;
+  flex-direction: column;
+  gap: 3px;
   color: #FFFFFF;
   cursor: pointer;
   font-family: inherit;
@@ -1695,12 +1749,25 @@ html, body {
 
 .reserved-mini-card.affordable {
   border-color: #4ADE80;
-  background: rgba(22, 163, 74, 0.25);
+  background: rgba(22, 163, 74, 0.26);
 }
 
-.reserved-mini-card img {
-  width: 24px;
-  height: 24px;
+.reserved-mini-card.evo-target-hand {
+  border-color: #FBBF24;
+  background: rgba(217, 119, 6, 0.26);
+  box-shadow: 0 0 0 1px rgba(251, 191, 36, 0.55);
+}
+
+.reserved-card-top {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+}
+
+.reserved-card-art {
+  width: 28px;
+  height: 28px;
   object-fit: contain;
   flex-shrink: 0;
 }
@@ -1709,12 +1776,20 @@ html, body {
   display: flex;
   flex-direction: column;
   min-width: 0;
-  line-height: 1.15;
+  flex: 1;
+  line-height: 1.18;
 }
 
 .reserved-mini-name {
-  font-size: 0.7rem;
-  font-weight: 700;
+  font-size: 0.72rem;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+}
+
+.reserved-mini-name > span {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1725,6 +1800,66 @@ html, body {
   color: #FBBF24;
   font-family: var(--font-num);
   font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.reserved-evo-row {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  padding-top: 3px;
+  border-top: 1px dashed rgba(255, 255, 255, 0.18);
+  font-size: 0.64rem;
+  color: #E2E8F0;
+  min-width: 0;
+}
+
+.reserved-evo-row.met {
+  color: #FEF08A;
+}
+
+.reserved-evo-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 1px 4px;
+  border-radius: 999px;
+  font-family: var(--font-num);
+  font-weight: 800;
+  font-size: 0.63rem;
+  color: #FFFFFF;
+  flex-shrink: 0;
+}
+
+.reserved-evo-pill.evo-bg-red { background: var(--ball-red); }
+.reserved-evo-pill.evo-bg-blue { background: var(--ball-blue); }
+.reserved-evo-pill.evo-bg-black { background: #272A30; border: 1px solid rgba(255, 255, 255, 0.3); }
+.reserved-evo-pill.evo-bg-pink { background: var(--ball-pink); }
+.reserved-evo-pill.evo-bg-yellow { background: var(--ball-yellow); color: #1E1B18; }
+
+.reserved-evo-arr {
+  font-weight: 800;
+  color: #FBBF24;
+  flex-shrink: 0;
+}
+
+.reserved-evo-art {
+  width: 18px;
+  height: 18px;
+  object-fit: contain;
+  background: rgba(255, 255, 255, 0.92);
+  border-radius: 50%;
+  padding: 1px;
+  flex-shrink: 0;
+}
+
+.reserved-evo-name {
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 /* CENTER: Pokéball Token Bank */
@@ -1756,8 +1891,8 @@ html, body {
 
 .bank-token-btn {
   position: relative;
-  width: 76px;
-  padding: 4px 3px;
+  width: 84px;
+  padding: 5px 3px 4px;
   border-radius: 10px;
   background: rgba(255, 255, 255, 0.07);
   border: 1.5px solid rgba(255, 255, 255, 0.14);
@@ -1982,7 +2117,7 @@ button.deck-tile:disabled {
   padding: 0;
   display: flex;
   flex-direction: column;
-  min-height: 150px;
+  min-height: 170px;
   cursor: pointer;
   text-align: left;
   font-family: inherit;
@@ -1997,10 +2132,10 @@ button.deck-tile:disabled {
   box-shadow: 0 8px 18px rgba(0, 0, 0, 0.38);
 }
 
-.poke-card.bg-red { background: linear-gradient(180deg, #FFF7F5 0%, #FFFFFF 60%, #FDECE8 100%); border-color: #E89684; }
+.poke-card.bg-red { background: linear-gradient(180deg, #FFF5F2 0%, #FFFFFF 60%, #FDE7E2 100%); border-color: #E2806C; }
 .poke-card.bg-blue { background: linear-gradient(180deg, #F3F8FF 0%, #FFFFFF 60%, #E5F0FE 100%); border-color: #8EB8EC; }
 .poke-card.bg-black { background: linear-gradient(180deg, #F3F5F8 0%, #FFFFFF 60%, #E7EBF0 100%); border-color: #9DA7B6; }
-.poke-card.bg-pink { background: linear-gradient(180deg, #FFF5F9 0%, #FFFFFF 60%, #FDE6F0 100%); border-color: #EB99BC; }
+.poke-card.bg-pink { background: linear-gradient(180deg, #FFF0FA 0%, #FFFFFF 60%, #FCE0F3 100%); border-color: #F472B6; }
 .poke-card.bg-yellow { background: linear-gradient(180deg, #FFFBF0 0%, #FFFFFF 60%, #FEF3D1 100%); border-color: #ECC35B; }
 
 .poke-card.tier-rare {
@@ -2037,20 +2172,20 @@ button.deck-tile:disabled {
 /* Colored Top Header Band */
 .card-header-band {
   display: grid;
-  grid-template-columns: 28px minmax(0, 1fr) auto;
+  grid-template-columns: 26px minmax(0, 1fr) auto;
   align-items: center;
   gap: 3px;
   padding: 3px 6px;
-  min-height: 41px;
+  min-height: 48px;
   border-bottom: 1.5px solid rgba(15, 23, 42, 0.16);
   position: relative;
   flex-shrink: 0;
 }
 
-.card-header-band.hdr-red { background: linear-gradient(135deg, #EC431C 0%, #B82006 100%); }
+.card-header-band.hdr-red { background: linear-gradient(135deg, #DF2910 0%, #991B1B 100%); }
 .card-header-band.hdr-blue { background: linear-gradient(135deg, #3481DB 0%, #194A8E 100%); }
 .card-header-band.hdr-black { background: linear-gradient(135deg, #464C59 0%, #20232A 100%); }
-.card-header-band.hdr-pink { background: linear-gradient(135deg, #EF69A0 0%, #B8356C 100%); }
+.card-header-band.hdr-pink { background: linear-gradient(135deg, #FF74C3 0%, #DB2777 100%); }
 .card-header-band.hdr-yellow { background: linear-gradient(135deg, #F3BA1E 0%, #C68006 100%); }
 .card-header-band.hdr-rare { background: linear-gradient(135deg, #FBBF24 0%, #D97706 55%, #A16207 100%); }
 .card-header-band.hdr-legendary { background: linear-gradient(135deg, #8B5CF6 0%, #6D28D9 55%, #4C1D95 100%); }
@@ -2122,8 +2257,8 @@ button.deck-tile:disabled {
 }
 
 .card-evo-mini-wrap {
-  width: 22px;
-  height: 18px;
+  width: 24px;
+  height: 20px;
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.94);
   display: flex;
@@ -2133,8 +2268,8 @@ button.deck-tile:disabled {
 }
 
 .card-evo-mini-art {
-  width: 19px;
-  height: 19px;
+  width: 21px;
+  height: 21px;
   object-fit: contain;
 }
 
@@ -2143,12 +2278,12 @@ button.deck-tile:disabled {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 2px;
+  gap: 3px;
   margin-top: 3px;
-  padding: 1px 5px;
-  border-radius: 4px;
+  padding: 1.5px 6px;
+  border-radius: 5px;
   font-family: var(--font-num);
-  font-size: 0.66rem;
+  font-size: 0.72rem;
   font-weight: 800;
   line-height: 1.1;
   color: #FFFFFF;
@@ -2195,7 +2330,7 @@ button.deck-tile:disabled {
   flex: 1;
   min-height: 0;
   display: grid;
-  grid-template-columns: 44px minmax(0, 1fr);
+  grid-template-columns: 50px minmax(0, 1fr);
   gap: 4px;
   padding: 4px 6px 5px 5px;
   align-items: stretch;
@@ -2211,7 +2346,7 @@ button.deck-tile:disabled {
 }
 
 .cost-rail-label {
-  font-size: 0.56rem;
+  font-size: 0.58rem;
   font-weight: 800;
   color: #64748B;
   line-height: 1;
@@ -2234,22 +2369,22 @@ button.deck-tile:disabled {
   align-items: center;
   justify-content: space-between;
   gap: 2px;
-  width: 38px;
-  height: 19px;
-  padding: 0 3px 0 5px;
+  width: 44px;
+  height: 23px;
+  padding: 0 3px 0 6px;
   border-radius: 999px;
   font-family: var(--font-num);
-  font-size: 0.72rem;
+  font-size: 0.78rem;
   font-weight: 800;
   line-height: 1;
   border: 1.5px solid transparent;
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.12);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.14);
 }
 
-.cost-ball-pill.cost-red { background: #FEEBE7; border-color: #E3350D; color: #A61F05; }
+.cost-ball-pill.cost-red { background: #FEE8E3; border-color: #DC2626; color: #991B1B; }
 .cost-ball-pill.cost-blue { background: #E7F1FE; border-color: #2B72C9; color: #164480; }
 .cost-ball-pill.cost-black { background: #E9ECEF; border-color: #383B42; color: #1E2128; }
-.cost-ball-pill.cost-pink { background: #FDE9F2; border-color: #E45A92; color: #9E2457; }
+.cost-ball-pill.cost-pink { background: #FCE0F3; border-color: #EC4899; color: #9D174D; }
 .cost-ball-pill.cost-yellow { background: #FEF6DA; border-color: #D9960B; color: #7C5103; }
 .cost-ball-pill.cost-purple { background: #F2E9FE; border-color: #7C3AED; color: #5B21B6; }
 
@@ -2262,14 +2397,16 @@ button.deck-tile:disabled {
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
+  justify-content: space-between;
   min-width: 0;
-  padding-bottom: 16px;
+  padding: 2px 0 0;
+  gap: 2px;
 }
 
 .card-main-art {
   width: 72px;
   height: 72px;
+  margin: auto 0;
   object-fit: contain;
   filter: drop-shadow(0 3px 5px rgba(15, 23, 42, 0.24));
   transition: transform 0.16s ease;
@@ -2291,7 +2428,7 @@ button.deck-tile:disabled {
 }
 
 .card-status-tag {
-  font-size: 0.56rem;
+  font-size: 0.58rem;
   font-weight: 800;
   padding: 1px 5px;
   border-radius: 999px;
@@ -2309,15 +2446,13 @@ button.deck-tile:disabled {
 }
 
 .card-name-pill {
-  position: absolute;
-  right: 0;
-  bottom: 0;
+  align-self: flex-end;
   max-width: 100%;
-  background: rgba(255, 255, 255, 0.95);
-  border: 1px solid rgba(15, 23, 42, 0.14);
+  background: rgba(255, 255, 255, 0.96);
+  border: 1px solid rgba(15, 23, 42, 0.15);
   border-radius: 999px;
-  padding: 1.5px 7px;
-  font-size: 0.7rem;
+  padding: 2px 8px;
+  font-size: 0.72rem;
   font-weight: 800;
   color: #0F172A;
   line-height: 1.2;
@@ -2325,39 +2460,36 @@ button.deck-tile:disabled {
   overflow: hidden;
   text-overflow: ellipsis;
   box-shadow: 0 1px 3px rgba(15, 23, 42, 0.14);
+  flex-shrink: 0;
 }
 
 /* Special card compact sizing (Rare / Legendary) */
 .poke-card.special-card {
-  min-height: 120px;
+  min-height: 148px;
 }
 
 .poke-card.special-card .card-header-band {
-  min-height: 30px;
-  padding: 2px 7px;
+  min-height: 36px;
+  padding: 3px 7px;
 }
 
 .poke-card.special-card .card-vp-outline {
-  font-size: 1.24rem;
+  font-size: 1.28rem;
 }
 
 .poke-card.special-card .card-body-split {
-  padding: 3px 8px 4px 6px;
+  padding: 4px 8px 5px 6px;
 }
 
 .poke-card.special-card .cost-ball-pill {
-  height: 17px;
-  font-size: 0.68rem;
-}
-
-.poke-card.special-card .cost-ball-pill .pokeball-svg {
-  width: 13px;
-  height: 13px;
+  height: 21px;
+  width: 43px;
+  font-size: 0.74rem;
 }
 
 .poke-card.special-card .card-main-art {
-  width: 68px;
-  height: 68px;
+  width: 70px;
+  height: 70px;
 }
 
 .cost-pill {
@@ -2682,10 +2814,10 @@ button.deck-tile:disabled {
   background: #FFFFFF;
 }
 
-.modal-cost-chip.cost-red { background: #FEEBE7; border-color: #E3350D; color: #9F1F06; }
+.modal-cost-chip.cost-red { background: #FEE8E3; border-color: #DC2626; color: #991B1B; }
 .modal-cost-chip.cost-blue { background: #E7F1FE; border-color: #2B72C9; color: #164480; }
 .modal-cost-chip.cost-black { background: #E9ECEF; border-color: #383B42; color: #1E2128; }
-.modal-cost-chip.cost-pink { background: #FDE9F2; border-color: #E45A92; color: #9E2457; }
+.modal-cost-chip.cost-pink { background: #FCE0F3; border-color: #EC4899; color: #9D174D; }
 .modal-cost-chip.cost-yellow { background: #FEF6DA; border-color: #D9960B; color: #7C5103; }
 .modal-cost-chip.cost-purple { background: #F2E9FE; border-color: #7C3AED; color: #5B21B6; }
 
@@ -3061,12 +3193,12 @@ body.game-landscape .tabletop-layout {
   top: 50%;
   left: 50%;
   transform-origin: center center;
-  width: 1210px;
+  width: 1296px;
   max-width: none;
   margin: 0;
   padding: 6px 8px;
   display: grid;
-  grid-template-columns: 274px 86px 814px;
+  grid-template-columns: 304px 96px 860px;
   gap: 10px;
   align-items: start;
 }
@@ -3088,33 +3220,37 @@ body.game-landscape .ps-resources {
 }
 
 body.game-landscape .ps-caught-preview {
-  max-height: 44px;
+  max-height: 58px;
   overflow-y: auto;
   margin-bottom: 4px;
 }
 
+body.game-landscape .ps-caught-preview.mine {
+  max-height: 86px;
+}
+
 body.game-landscape .market-column {
-  gap: 6px;
+  gap: 7px;
 }
 
 body.game-landscape .poke-card:not(.special-card) {
-  height: 152px;
-  min-height: 152px;
+  min-height: 178px;
+  height: 100%;
 }
 
 body.game-landscape .poke-card.special-card {
-  height: 120px;
-  min-height: 120px;
+  min-height: 154px;
+  height: 100%;
 }
 
 body.game-landscape .card-empty-slot {
-  height: 152px;
-  min-height: 152px;
+  min-height: 178px;
+  height: 100%;
 }
 
 body.game-landscape .card-empty-slot.special-empty {
-  height: 120px;
-  min-height: 120px;
+  min-height: 154px;
+  height: 100%;
 }
 
 /* Under 1260px: Drawer opens as right overlay without pushing the board */
@@ -3272,8 +3408,8 @@ body.game-portrait .bank-token-btn {
 }
 
 body.game-portrait .bank-token-btn .pokeball-svg {
-  width: 22px;
-  height: 22px;
+  width: 28px;
+  height: 28px;
 }
 
 body.game-portrait .bank-count-pill {
@@ -3322,7 +3458,20 @@ body.game-portrait .cards-row {
 }
 
 body.game-portrait .poke-card {
-  min-height: 148px;
+  min-height: 176px;
+  height: auto;
+}
+
+body.game-portrait .poke-card.special-card {
+  min-height: 152px;
+  height: auto;
+}
+
+@media (max-width: 480px) {
+  body.game-portrait .res-ball-ico .pokeball-svg {
+    width: 17px;
+    height: 17px;
+  }
 }
 
 body.game-portrait .poke-card .card-main-art {
@@ -3343,11 +3492,11 @@ body.game-portrait .game-drawer {
   box-shadow: 0 18px 42px rgba(0, 0, 0, 0.58);
 }
 
-/* iPad Portrait (>= 680px): 4-column market cards & 2-column special row */
+/* iPad Portrait (>= 680px): 4-column market cards & 2-column special row with zero clipping */
 @media (min-width: 680px) {
   body.game-portrait .cards-row {
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 8px;
+    gap: 6px;
   }
   body.game-portrait .special-row {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -3355,8 +3504,8 @@ body.game-portrait .game-drawer {
   }
   body.game-portrait .special-group {
     display: grid;
-    grid-template-columns: 74px minmax(0, 1fr);
-    gap: 8px;
+    grid-template-columns: 60px minmax(0, 1fr);
+    gap: 6px;
   }
   body.game-portrait .special-group .deck-tile {
     flex-direction: column;
@@ -3365,14 +3514,32 @@ body.game-portrait .game-drawer {
   }
   body.game-portrait .tier-row {
     display: grid;
-    grid-template-columns: 74px minmax(0, 1fr);
-    gap: 8px;
+    grid-template-columns: 60px minmax(0, 1fr);
+    gap: 6px;
     align-items: stretch;
   }
   body.game-portrait .tier-row .deck-tile {
     flex-direction: column;
     justify-content: center;
     padding: 6px 4px;
+  }
+  body.game-portrait .card-header-band {
+    grid-template-columns: 20px minmax(0, 1fr) auto;
+    padding: 3px 4px;
+  }
+  body.game-portrait .card-body-split {
+    grid-template-columns: 46px minmax(0, 1fr);
+    padding: 4px 4px 5px 4px;
+  }
+  body.game-portrait .cost-ball-pill {
+    width: 41px;
+    height: 22px;
+    padding: 0 2px 0 5px;
+    font-size: 0.74rem;
+  }
+  body.game-portrait .card-main-art {
+    width: 64px;
+    height: 64px;
   }
 }
 

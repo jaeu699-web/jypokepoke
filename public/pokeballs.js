@@ -2,21 +2,26 @@
   'use strict';
 
   const BALL_INFO = {
-    red: { name: '몬스터볼', short: '몬스터', hex: '#E3350D', dark: '#B02206', tint: '#FDE8E4' },
+    red: { name: '몬스터볼', short: '몬스터', hex: '#DF2910', dark: '#A61B07', tint: '#FDE8E4' },
     blue: { name: '슈퍼볼', short: '슈퍼', hex: '#2B72C9', dark: '#1D5091', tint: '#E3EFFD' },
     black: { name: '하이퍼볼', short: '하이퍼', hex: '#383B42', dark: '#1F2126', tint: '#ECEEF2' },
-    pink: { name: '힐볼', short: '힐', hex: '#E45A92', dark: '#B5386D', tint: '#FCE7F0' },
+    pink: { name: '힐볼', short: '힐', hex: '#F056A8', dark: '#BE185D', tint: '#FCE7F3' },
     yellow: { name: '퀵볼', short: '퀵', hex: '#E8A817', dark: '#B37B06', tint: '#FEF6DF' },
     purple: { name: '마스터볼', short: '마스터', hex: '#7C3AED', dark: '#5621B8', tint: '#F1E8FE' }
   };
 
   function pokeballSVG(color, size = 28) {
     const uid = `pb-${color}-${Math.random().toString(36).slice(2, 7)}`;
-    let topFill = '#E3350D';
+    let topFill = '#DF2910';
+    let bottomFill = '#F8FAFC';
     let details = '';
+    let btnOuter = '#FFFFFF';
+    let btnInner = '#E2E8F0';
+    let btnInnerStroke = '#94A3B8';
 
     if (color === 'red') {
-      topFill = '#E3350D';
+      topFill = '#DF2910';
+      bottomFill = '#FFFFFF';
     } else if (color === 'blue') {
       topFill = '#2B72C9';
       // Great Ball red side stripes
@@ -33,18 +38,23 @@
         <path d="M 28 11 Q 50 4 72 11 L 72 21 Q 50 15 28 21 Z" fill="#F4C430"/>
       `;
     } else if (color === 'pink') {
-      topFill = '#EB6FA0';
-      // Heal Ball soft yellow & sky accents
+      // Heal Ball: unmistakable pastel-magenta dome + soft pink lower half + bold yellow bands + vivid sky-blue center!
+      topFill = '#FF74C3';
+      bottomFill = '#FFD6EE';
+      btnOuter = '#38BDF8';
+      btnInner = '#BAE6FD';
+      btnInnerStroke = '#0284C7';
       details = `
-        <path d="M 20 18 Q 50 6 80 18 L 72 28 Q 50 20 28 28 Z" fill="#FCE068"/>
-        <circle cx="50" cy="50" r="10" fill="#7CD3F7"/>
+        <path d="M 10 28 Q 50 2 90 28 L 82 39 Q 50 18 18 39 Z" fill="#FDE047"/>
+        <path d="M 28 74 Q 50 86 72 74 L 66 86 Q 50 94 34 86 Z" fill="#FDE047"/>
+        <circle cx="24" cy="64" r="5" fill="#7DD3FC" opacity="0.9"/>
+        <circle cx="76" cy="64" r="5" fill="#7DD3FC" opacity="0.9"/>
       `;
     } else if (color === 'yellow') {
-      topFill = '#2E86DE';
-      // Quick Ball bright yellow X bands on blue dome (or golden yellow dome with blue accent for instant color legibility)
-      topFill = '#F0B418';
+      // Quick Ball golden yellow dome with crisp blue X/V accent
+      topFill = '#F4BA1A';
       details = `
-        <path d="M 20 17 L 36 10 L 50 32 L 64 10 L 80 17 L 58 44 L 42 44 Z" fill="#2878C9" opacity="0.9"/>
+        <path d="M 20 17 L 36 10 L 50 32 L 64 10 L 80 17 L 58 44 L 42 44 Z" fill="#2573C4" opacity="0.95"/>
       `;
     } else if (color === 'purple') {
       topFill = '#7C3AED';
@@ -70,15 +80,15 @@
         </defs>
         <g clip-path="url(#${uid})">
           <rect x="0" y="0" width="100" height="50" fill="${topFill}"/>
-          <rect x="0" y="50" width="100" height="50" fill="#F8FAFC"/>
+          <rect x="0" y="50" width="100" height="50" fill="${bottomFill}"/>
           ${details}
           <rect x="0" y="45" width="100" height="10" fill="#1E242B"/>
           <circle cx="50" cy="50" r="45" fill="url(#${uid}-shine)"/>
         </g>
         <circle cx="50" cy="50" r="45" fill="none" stroke="#1E242B" stroke-width="5"/>
-        <circle cx="50" cy="50" r="15" fill="#1E242B"/>
-        <circle cx="50" cy="50" r="10" fill="${color === 'pink' ? '#7CD3F7' : '#FFFFFF'}"/>
-        <circle cx="50" cy="50" r="5" fill="#E2E8F0" stroke="#94A3B8" stroke-width="1.5"/>
+        <circle cx="50" cy="50" r="16" fill="#1E242B"/>
+        <circle cx="50" cy="50" r="11" fill="${btnOuter}"/>
+        <circle cx="50" cy="50" r="5.5" fill="${btnInner}" stroke="${btnInnerStroke}" stroke-width="1.5"/>
       </svg>
     `;
   }
